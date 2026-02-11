@@ -1,13 +1,12 @@
 """
-Papyrus - Application de conversion de documents vers PDF
+Ciacems-Papyrus - Application de conversion de documents vers PDF
 Interface graphique moderne avec CustomTkinter
 """
 
-import os
 import sys
 import threading
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, PhotoImage
 import customtkinter as ctk
 
 from converter import PapyrusConverter
@@ -17,16 +16,20 @@ from converter import PapyrusConverter
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
 
-# Couleurs Papyrus
+# Charte graphique Ciacems-Papyrus
 COLORS = {
-    "bg_dark": "#1a1a2e",
-    "bg_card": "#16213e",
-    "accent": "#e94560",
-    "accent_hover": "#c73652",
-    "success": "#00b894",
-    "text": "#eaeaea",
-    "text_dim": "#8d99ae",
-    "border": "#2b2d42",
+    "bg_dark": "#0f172a",
+    "bg_card": "#1e293b",
+    "accent": "#007CB9",
+    "accent_hover": "#005a8f",
+    "accent_gold": "#E09B17",
+    "accent_amber": "#F59E0B",
+    "success": "#10B981",
+    "success_hover": "#059669",
+    "error": "#EF4444",
+    "text": "#FDFEFF",
+    "text_dim": "#94a3b8",
+    "border": "#334155",
 }
 
 
@@ -41,16 +44,29 @@ class PapyrusApp(ctk.CTk):
         self.output_directory: str = ""
 
         # ── Fenêtre ─────────────────────────────────────────────────
-        self.title("📜 Papyrus — Convertisseur PDF")
-        self.geometry("850x650")
-        self.minsize(750, 550)
+        self.title("Ciacems-Papyrus — Convertisseur PDF")
+        self.geometry("850x680")
+        self.minsize(750, 580)
         self.configure(fg_color=COLORS["bg_dark"])
+
+        # Icône de l'application
+        self._set_icon()
 
         self._build_ui()
 
     # ================================================================
     #  CONSTRUCTION DE L'INTERFACE
     # ================================================================
+
+    def _set_icon(self):
+        """Définit l'icône de l'application."""
+        try:
+            base = getattr(sys, "_MEIPASS", Path(__file__).parent)
+            logo_path = Path(base) / "logo.png"
+            if logo_path.exists():
+                self.iconphoto(True, PhotoImage(file=str(logo_path)))
+        except Exception:
+            pass
 
     def _build_ui(self):
         """Construit l'ensemble de l'interface."""
@@ -61,8 +77,8 @@ class PapyrusApp(ctk.CTk):
 
         ctk.CTkLabel(
             header,
-            text="📜 Papyrus",
-            font=ctk.CTkFont(size=32, weight="bold"),
+            text="Ciacems-Papyrus",
+            font=ctk.CTkFont(size=28, weight="bold"),
             text_color=COLORS["accent"],
         ).pack(side="left")
 
@@ -136,38 +152,38 @@ class PapyrusApp(ctk.CTk):
         )
         self.file_list.pack(fill="both", expand=True, padx=15, pady=(5, 15))
 
-        # ── Dossier de sortie ───────────────────────────────────────
+        # ── Dossier de sortie (obligatoire) ──────────────────────────
         output_frame = ctk.CTkFrame(self, fg_color=COLORS["bg_card"],
-                                    corner_radius=12, border_width=1,
-                                    border_color=COLORS["border"])
-        output_frame.pack(fill="x", padx=30, pady=5)
+                                    corner_radius=12, border_width=2,
+                                    border_color=COLORS["accent_gold"])
+        output_frame.pack(fill="x", padx=30, pady=10)
 
         output_inner = ctk.CTkFrame(output_frame, fg_color="transparent")
-        output_inner.pack(fill="x", padx=15, pady=12)
+        output_inner.pack(fill="x", padx=15, pady=14)
 
         ctk.CTkLabel(
-            output_inner, text="📁  Dossier de sortie :",
-            font=ctk.CTkFont(size=13, weight="bold"),
-            text_color=COLORS["text"],
+            output_inner, text="📁  Dossier de destination des PDF :",
+            font=ctk.CTkFont(size=14, weight="bold"),
+            text_color=COLORS["accent_gold"],
         ).pack(side="left")
 
         ctk.CTkButton(
-            output_inner, text="Choisir…",
+            output_inner, text="Choisir le dossier…",
             command=self._choose_output,
-            width=100, height=30,
+            width=160, height=34,
             fg_color=COLORS["accent"],
             hover_color=COLORS["accent_hover"],
             corner_radius=8,
-            font=ctk.CTkFont(size=12),
+            font=ctk.CTkFont(size=13, weight="bold"),
         ).pack(side="right")
 
         self.output_label = ctk.CTkLabel(
             output_inner,
-            text="(même dossier que le fichier source)",
-            text_color=COLORS["text_dim"],
-            font=ctk.CTkFont(size=11),
+            text="⚠️ Sélectionnez un dossier avant de convertir",
+            text_color=COLORS["accent_amber"],
+            font=ctk.CTkFont(size=12),
         )
-        self.output_label.pack(side="right", padx=10)
+        self.output_label.pack(side="right", padx=12)
 
         # ── Barre de progression + bouton Convertir ─────────────────
         bottom = ctk.CTkFrame(self, fg_color="transparent")
@@ -194,7 +210,7 @@ class PapyrusApp(ctk.CTk):
             bottom, text="🚀  Convertir en PDF",
             command=self._start_conversion,
             fg_color=COLORS["success"],
-            hover_color="#00a381",
+            hover_color=COLORS["success_hover"],
             corner_radius=10,
             height=42,
             width=200,
@@ -245,15 +261,33 @@ class PapyrusApp(ctk.CTk):
         )
 
     def _choose_output(self):
-        directory = filedialog.askdirectory(title="Dossier de sortie des PDF")
+        """Ouvre le sélecteur de dossier pour choisir la destination des PDF."""
+        directory = filedialog.askdirectory(
+            title="Choisir le dossier de destination des fichiers PDF",
+            mustexist=True,
+        )
         if directory:
             self.output_directory = directory
-            display = directory if len(directory) < 50 else f"…{directory[-47:]}"
-            self.output_label.configure(text=display)
+            display = directory if len(directory) < 55 else f"…{directory[-52:]}"
+            self.output_label.configure(
+                text=display,
+                text_color=COLORS["success"],
+            )
 
     def _start_conversion(self):
         if not self.files_to_convert:
-            messagebox.showwarning("Papyrus", "Ajoutez au moins un fichier à convertir !")
+            messagebox.showwarning(
+                "Ciacems-Papyrus",
+                "Ajoutez au moins un fichier à convertir !",
+            )
+            return
+
+        if not self.output_directory:
+            messagebox.showwarning(
+                "Ciacems-Papyrus",
+                "Veuillez d'abord choisir le dossier de destination des PDF "
+                "en cliquant sur « Choisir le dossier… ».",
+            )
             return
 
         self.convert_btn.configure(state="disabled", text="⏳  Conversion…")
@@ -269,7 +303,7 @@ class PapyrusApp(ctk.CTk):
 
         for idx, filepath in enumerate(self.files_to_convert):
             input_path = Path(filepath)
-            out_dir = self.output_directory or str(input_path.parent)
+            out_dir = self.output_directory
             output_path = Path(out_dir) / f"{input_path.stem}.pdf"
 
             # Éviter d'écraser
@@ -303,10 +337,10 @@ class PapyrusApp(ctk.CTk):
             err_msg = "\n".join(errors)
             self.status_label.configure(
                 text=f"✅ {success}/{total} converti(s) — ⚠️ {len(errors)} erreur(s)",
-                text_color="orange",
+                text_color=COLORS["accent_amber"],
             )
             messagebox.showwarning(
-                "Papyrus — Erreurs",
+                "Ciacems-Papyrus — Erreurs",
                 f"{success}/{total} fichier(s) converti(s).\n\nErreurs :\n{err_msg}",
             )
         else:
@@ -315,7 +349,7 @@ class PapyrusApp(ctk.CTk):
                 text_color=COLORS["success"],
             )
             messagebox.showinfo(
-                "Papyrus",
+                "Ciacems-Papyrus",
                 f"🎉 {success} fichier(s) converti(s) en PDF avec succès !",
             )
 
